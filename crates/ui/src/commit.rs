@@ -442,6 +442,8 @@ fn commit_menu(at: Point<Pixels>, workspace: Entity<Workspace>) -> impl IntoElem
                             .items_center()
                             .whitespace_nowrap()
                             .cursor_pointer()
+                            // destructive: it throws away uncommitted work
+                            .text_color(rgb(theme::current().error))
                             .hover(|d| d.bg(rgb(theme::current().selection)))
                             .on_click(move |_, window, cx| {
                                 discard.update(cx, |this, cx| this.confirm_discard(window, cx))
