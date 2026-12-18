@@ -5399,7 +5399,60 @@ fn apply_palette(cx: &mut App) {
         colors.border = rgb(theme::current().border).into();
         colors.input = rgb(theme::current().control_border).into();
         colors.caret = rgb(theme::current().caret_bar).into();
+        // the diff dialog's code: the editor's syntax colors
+        let mut highlight = (*theme.highlight_theme).clone();
+        highlight.style.syntax = syntax_colors(theme::current());
+        theme.highlight_theme = std::sync::Arc::new(highlight);
     });
+}
+
+/// Zide's syntax palette as the kit's highlight classes, mapped like the editor's `viewer::style`.
+/// `ThemeStyle` has no constructor, so it is built the way the kit reads its theme files.
+fn syntax_colors(theme: &theme::Theme) -> gpui_kit::component::highlighter::SyntaxColors {
+    let json = syntax_classes(theme)
+        .into_iter()
+        .map(|(class, color)| {
+            (
+                class.to_string(),
+                serde_json::json!({ "color": format!("#{color:06x}") }),
+            )
+        })
+        .collect::<serde_json::Map<_, _>>();
+    serde_json::from_value(json.into()).expect("syntax classes are the kit's own")
+}
+
+/// The kit's highlight classes (their names in its theme files) and the Zide color of each.
+fn syntax_classes(theme: &theme::Theme) -> [(&'static str, u32); 28] {
+    [
+        ("keyword", theme.syntax_keyword),
+        ("preproc", theme.syntax_keyword),
+        ("string", theme.syntax_string),
+        ("string.escape", theme.syntax_string),
+        ("string.regex", theme.syntax_string),
+        ("string.special", theme.syntax_string),
+        ("number", theme.syntax_number),
+        ("boolean", theme.syntax_number),
+        ("constant", theme.syntax_number),
+        ("comment", theme.syntax_comment),
+        ("comment_doc", theme.syntax_comment),
+        ("function", theme.syntax_function),
+        ("constructor", theme.syntax_function),
+        ("type", theme.syntax_type),
+        ("enum", theme.syntax_type),
+        ("tag", theme.syntax_type),
+        ("property", theme.syntax_property),
+        ("attribute", theme.syntax_property),
+        ("variable", theme.syntax_variable),
+        ("variable.special", theme.syntax_variable),
+        ("title", theme.syntax_variable),
+        ("operator", theme.syntax_operator),
+        ("punctuation", theme.syntax_operator),
+        ("punctuation.bracket", theme.syntax_operator),
+        ("punctuation.delimiter", theme.syntax_operator),
+        ("emphasis", theme.syntax_emphasis),
+        ("link_text", theme.syntax_link),
+        ("link_uri", theme.syntax_link),
+    ]
 }
 
 /// Makes the theme saved as `saved` the one in use. Returns what to tell the user: a saved name
@@ -5527,6 +5580,31 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[::core::prelude::v1::test]
+    fn the_diff_highlights_code_with_the_editor_syntax_colors() {
+        let theme = theme::dark();
+        let colors = syntax_colors(&theme);
+        // a class name the kit does not know would be dropped without an error
+        let set = serde_json::to_value(&colors).unwrap();
+        let set = set
+            .as_object()
+            .unwrap()
+            .values()
+            .filter(|v| !v.is_null())
+            .count();
+        assert_eq!(set, syntax_classes(&theme).len());
+        let keyword = colors
+            .keyword
+            .map(HighlightStyle::from)
+            .and_then(|s| s.color);
+        assert_eq!(keyword, Some(rgb(theme.syntax_keyword).into()));
+        let comment = colors
+            .comment_doc
+            .map(HighlightStyle::from)
+            .and_then(|s| s.color);
+        assert_eq!(comment, Some(rgb(theme.syntax_comment).into()));
+    }
 
     fn named(name: &str, light: bool) -> &'static theme::Theme {
         Box::leak(Box::new(theme::Theme {

@@ -10,7 +10,7 @@ name = "zide"
 path = "src/main.rs"
 
 [dependencies]
-gpui-kit = "=1.0.0"
+gpui-kit = { version = "=1.0.0", features = ["syntect"] }
 similar = "3.2.1"
 zide-acp = { path = "../acp" }
 zide-ai = { path = "../ai" }
