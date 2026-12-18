@@ -5488,7 +5488,7 @@ fn main() {
             KeyBinding::new("alt-c", ToggleCase, Some("Workspace")),
             KeyBinding::new("alt-w", ToggleWord, Some("Workspace")),
         ]);
-        gpui_kit::open_window(
+        let opened = gpui_kit::open_window(
             WindowOptions {
                 app_id: Some("zide".into()),
                 ..Default::default()
@@ -5515,8 +5515,11 @@ fn main() {
                 });
                 shell
             },
-        )
-        .expect("failed to open window");
+        );
+        cx.spawn(async move |_| {
+            opened.await.expect("failed to open window");
+        })
+        .detach();
         cx.activate(true);
     });
 }
