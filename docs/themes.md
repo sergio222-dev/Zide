@@ -133,6 +133,8 @@ opacity (`00` transparent, `ff` opaque); `"#rrggbb"` there means opaque.
 
 ### Syntax
 
+These colors paint code in the editor and in the diff dialog.
+
 | Key | Meaning |
 | --- | --- |
 | `syntax_keyword` | Keywords, list markers. |
